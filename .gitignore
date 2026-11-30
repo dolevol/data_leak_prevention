@@ -9,3 +9,9 @@ docs/private/
 
 # Output of `pytest -m performance --perf-report` (1 MB text + report).
 tests/perf_report/
+
+# Migration archive of gitignored notes and Claude memory (private, never commit).
+migration_bundle/
+migration_bundle.tar.gz
+# The reform skill holds quiz weak spots - private, travels in migration_bundle.tar.gz.
+.claude/skills/dlp-reform/
