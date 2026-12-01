@@ -51,6 +51,8 @@ probe at http://127.0.0.1:8000/health.
 
 ## Demo from zero
 
+On Windows, see [docs/WINDOWS_SETUP.md](docs/WINDOWS_SETUP.md) (WSL2 + Docker Desktop) first.
+
 **1. Install Docker** (once per machine):
 
 - macOS / Windows: install Docker Desktop from https://docs.docker.com/get-docker/ and start it.
@@ -268,7 +270,7 @@ app/
     ├── datasets.py     # router for /api/datasets
     └── scan.py         # router for /api/scan
 tests/              # pytest suite running against a real database
-docs/               # ARCHITECTURE.md
+docs/               # ARCHITECTURE.md, WINDOWS_SETUP.md
 scripts/            # demo.sh (the interview walkthrough), init_test_db.sql (creates dlp_test)
 ```
 
