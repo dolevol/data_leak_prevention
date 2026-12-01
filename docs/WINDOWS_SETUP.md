@@ -194,7 +194,81 @@ port forwarding is needed. In every new terminal, activate the environment again
 
 ---
 
-## 8. Day to day
+## 8. Every time the PC starts - the routine
+
+**Two ways in, and what "a window connected to WSL" means.** A terminal into Ubuntu is
+`wsl -d Ubuntu-24.04` in PowerShell (or just `wsl`, since Ubuntu is the default). A **VS Code window
+connected to WSL** is a VS Code window whose files, terminals and extensions all run inside Ubuntu;
+its bottom-left corner shows **WSL: Ubuntu-24.04**. A plain VS Code window shows nothing there and
+works on Windows files. Ways to open a connected window:
+
+| From | How |
+|------|-----|
+| VS Code | File -> **Open Recent** -> `data_leak_prevention [WSL: Ubuntu-24.04]` (the fastest, after the first time) |
+| VS Code | `F1` -> **WSL: Connect to WSL using Distro** -> Ubuntu-24.04 -> File -> Open Folder -> `/home/<user>/code/data_leak_prevention` |
+| Ubuntu terminal | `cd ~/code/data_leak_prevention && code .` |
+| PowerShell | `code --remote wsl+Ubuntu-24.04 /home/<user>/code/data_leak_prevention` |
+
+**One-word shortcuts (optional, once).** In PowerShell:
+
+```powershell
+if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force }
+notepad $PROFILE
+```
+
+Add these two lines (replace `<user>`), save, and open a new PowerShell:
+
+```powershell
+function dlp     { wsl -d Ubuntu-24.04 --cd /home/<user>/code/data_leak_prevention }
+function dlpcode { code --remote wsl+Ubuntu-24.04 /home/<user>/code/data_leak_prevention }
+```
+
+`dlp` opens an Ubuntu terminal in the project; `dlpcode` opens the connected VS Code window. If
+PowerShell refuses to load the profile ("running scripts is disabled"), run once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+And inside Ubuntu, one word to enter the project with the virtual environment active:
+
+```bash
+echo "alias dlp='cd ~/code/data_leak_prevention && . .venv/bin/activate'" >> ~/.bashrc && source ~/.bashrc
+```
+
+**The routine after a restart:**
+
+1. **Free memory** - close what you do not need (Chrome tabs).
+2. **Start Docker Desktop** and wait for **"Engine running"** (bottom-left of its window).
+3. **Open the project** - `dlpcode` in PowerShell, or VS Code -> File -> Open Recent ->
+   `data_leak_prevention [WSL: Ubuntu-24.04]`. Check the bottom-left shows **WSL: Ubuntu-24.04**.
+   Ubuntu starts by itself; you do not need to run `wsl` first.
+4. **In the VS Code terminal** (`` Ctrl+` ``):
+   ```bash
+   dlp                              # or: cd ~/code/data_leak_prevention && . .venv/bin/activate
+   git pull                         # pick up anything pushed from elsewhere
+   docker compose up -d --build     # rebuilds only what changed, then starts db and api
+   docker compose ps                # both "healthy"
+   ```
+5. **Work** - `claude` in the terminal (or the Claude Code extension), `pytest -m unit`,
+   http://localhost:8000/docs in the Windows browser.
+
+**When you finish:**
+
+```bash
+docker compose stop                 # stop the containers, keep the data (or: down)
+```
+
+Then quit Docker Desktop (whale icon -> Quit) to give its memory back to Windows. Back up
+`docs/private/` if you changed it.
+
+**If something is off after a restart:**
+
+| Symptom | Fix |
+|---------|-----|
+| `Cannot connect to the Docker daemon` | Docker Desktop is not running yet, or its integration stopped: start it / "Restart the WSL integration" |
+| Integration tests fail with `Connect call failed ('127.0.0.1', 5432)` | the db container is not up: `docker compose up -d` |
+| `pytest: command not found` or import errors | the virtual environment is not active: `. .venv/bin/activate` |
+| VS Code opened without **WSL: Ubuntu-24.04** in the corner | you opened a Windows window: use Open Recent with the `[WSL: ...]` entry, or `dlpcode` |
+
+## 9. Day to day
 
 - **Order:** start Docker Desktop, then open VS Code (it starts Ubuntu on demand).
 - **Memory:** WSL takes memory as needed and gives it back. To cap it on a small laptop, create
@@ -203,7 +277,7 @@ port forwarding is needed. In every new terminal, activate the environment again
   integration in Docker Desktop afterwards.
 - **Private notes** (`docs/private/`) are gitignored - back them up outside WSL.
 
-## 9. Removing an old VirtualBox VM
+## 10. Removing an old VirtualBox VM
 
 Running VirtualBox next to Docker Desktop on the same machine slows VirtualBox down (both use
 Windows' virtualisation layer), so remove the VM once WSL works:
