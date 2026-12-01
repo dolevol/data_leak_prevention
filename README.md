@@ -105,7 +105,7 @@ would use Alembic instead.
 
 ## Running the tests
 
-74 tests, selected with pytest markers:
+74 tests, selected with pytest markers. [tests/README.md](tests/README.md) explains what each command proves:
 
 | Marker | Files | Tests | Needs | What they prove |
 |--------|-------|-------|-------|-----------------|
@@ -269,7 +269,7 @@ app/
     ├── datatypes.py    # router for /api/datatypes
     ├── datasets.py     # router for /api/datasets
     └── scan.py         # router for /api/scan
-tests/              # pytest suite running against a real database
+tests/              # pytest suite running against a real database; README.md explains every command
 docs/               # ARCHITECTURE.md, WINDOWS_SETUP.md
 scripts/            # demo.sh (the interview walkthrough), init_test_db.sql (creates dlp_test)
 ```

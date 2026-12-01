@@ -161,6 +161,25 @@ Accept the prompt to install the **WSL** extension ("Install and Reload"; syncin
 is optional). The bottom-left corner must show **WSL: Ubuntu-24.04**; every terminal in that window
 is an Ubuntu terminal.
 
+**VS Code must be current.** An old Windows install (1.67.2 here, years out of date because a
+system-wide install had stopped updating) fails in two ways: the Claude Code extension refuses to
+install ("not compatible with VS Code '1.67.2'"), and Markdown preview breaks with "Could not register
+service workers". Fix: uninstall the old one (Settings -> Apps -> Microsoft Visual Studio Code), then
+install the current **User Installer** from https://code.visualstudio.com/download - it needs no admin
+rights and updates itself. Settings and extensions survive (`%APPDATA%\Code`, `%USERPROFILE%\.vscode`).
+If the installer still warns "Code is already installed on this system for all users", check what is
+left:
+
+```powershell
+Test-Path "C:\Program Files\Microsoft VS Code"
+Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like "*Visual Studio Code*" | Select-Object DisplayName, DisplayVersion
+```
+
+`False` and no output means only a stale registry entry remains - answer Yes. Otherwise run
+`unins000.exe` in that folder, or use the **System Installer** instead, which upgrades in place.
+Afterwards, in a new Ubuntu terminal, `code --version` must show the new version. If the preview
+still fails, delete `%APPDATA%\Code\Service Worker` with VS Code closed.
+
 If `code .` fails with **`Exec format error`**, Ubuntu's systemd removed WSL's registration for
 running Windows programs. Either open from Windows instead (VS Code -> `F1` -> **WSL: Connect to WSL
 using Distro** -> Ubuntu-24.04 -> File -> Open Folder -> `/home/<user>/code/data_leak_prevention`),
@@ -209,23 +228,28 @@ works on Windows files. Ways to open a connected window:
 | Ubuntu terminal | `cd ~/code/data_leak_prevention && code .` |
 | PowerShell | `code --remote wsl+Ubuntu-24.04 /home/<user>/code/data_leak_prevention` |
 
-**One-word shortcuts (optional, once).** In PowerShell:
+**One-word shortcuts (optional, once).** `dlp` and `dlpcode` do not exist until you define them in
+your PowerShell profile (`$PROFILE`, a script PowerShell runs when a window opens). In PowerShell,
+replacing `<user>`:
 
 ```powershell
-if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force }
-notepad $PROFILE
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned      # allow your own profile script to load (answer Y)
+New-Item -ItemType File -Path $PROFILE -Force            # create the profile file
+Add-Content $PROFILE 'function dlp     { wsl -d Ubuntu-24.04 --cd /home/<user>/code/data_leak_prevention }'
+Add-Content $PROFILE 'function dlpcode { code --remote wsl+Ubuntu-24.04 /home/<user>/code/data_leak_prevention }'
+. $PROFILE                                               # load it into this window; new windows load it themselves
 ```
 
-Add these two lines (replace `<user>`), save, and open a new PowerShell:
+`dlp` opens an Ubuntu terminal in the project; `dlpcode` opens the connected VS Code window.
 
-```powershell
-function dlp     { wsl -d Ubuntu-24.04 --cd /home/<user>/code/data_leak_prevention }
-function dlpcode { code --remote wsl+Ubuntu-24.04 /home/<user>/code/data_leak_prevention }
-```
+| Error | Cause |
+|-------|-------|
+| `The term 'dlpcode' is not recognized` | the profile was not written or not loaded: `Get-Content $PROFILE` must show both lines, then `. $PROFILE` |
+| `running scripts is disabled on this system` | the execution policy: run the `Set-ExecutionPolicy` line |
+| `The term 'code' is not recognized` | VS Code is not on PATH: open a new window, or reinstall it with "Add to PATH" |
 
-`dlp` opens an Ubuntu terminal in the project; `dlpcode` opens the connected VS Code window. If
-PowerShell refuses to load the profile ("running scripts is disabled"), run once:
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+Windows has two PowerShells - **Windows PowerShell** (blue icon) and **PowerShell 7** (black) - each
+with its own `$PROFILE`. A shortcut defined in one is unknown in the other.
 
 And inside Ubuntu, one word to enter the project with the virtual environment active:
 
@@ -270,12 +294,36 @@ Then quit Docker Desktop (whale icon -> Quit) to give its memory back to Windows
 
 ## 9. Day to day
 
+**Which Claude Code to use.** Claude must run where the project is - inside Ubuntu, next to the
+files, Docker, the virtual environment, its memory (`~/.claude`) and the skills (`.claude/skills`).
+
+| Option | Runs in | Use it? |
+|--------|---------|---------|
+| **VS Code extension**, in the window connected to WSL | Ubuntu | **Yes - the main one.** Sees the open file and your selection, shows edits as diffs |
+| **CLI** - `claude` in an Ubuntu terminal | Ubuntu | **Yes, alongside.** Same engine, sessions, memory and skills as the extension |
+| Claude Desktop on Windows | Windows | No - it cannot see Ubuntu's `~/.claude`, the virtual environment or the Docker commands run from Linux |
+| Claude Code on the web | a cloud copy of the GitHub repo | Not for daily work - gitignored notes and memory are not there |
+
+The first launch asks you to log in; if no browser opens, copy the URL into the Windows browser.
+
+**Private notes.** `docs/private/` is gitignored, and GitHub permissions are per repository, not
+per folder - anything committed to a public repo is public, history included. Keep the notes in a
+separate **private** repository nested in that folder (the parent repo ignores it):
+
+```bash
+cd ~/code/data_leak_prevention/docs/private
+git init -b main && git add . && git commit -m "Private learning notes"
+gh repo create <user>/dlp-private-notes --private --source=. --push
+```
+
+Save changes with `git add . && git commit -m update && git push` inside `docs/private`; on a new
+machine, `gh repo clone <user>/dlp-private-notes docs/private` after cloning the project.
+
 - **Order:** start Docker Desktop, then open VS Code (it starts Ubuntu on demand).
 - **Memory:** WSL takes memory as needed and gives it back. To cap it on a small laptop, create
   `C:\Users\<you>\.wslconfig` with `[wsl2]` and `memory=3GB`, then `wsl --shutdown`.
 - **`wsl --shutdown` / `wsl --terminate`** stop the integration proxy as well - restart the WSL
   integration in Docker Desktop afterwards.
-- **Private notes** (`docs/private/`) are gitignored - back them up outside WSL.
 
 ## 10. Removing an old VirtualBox VM
 
